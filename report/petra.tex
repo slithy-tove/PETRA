@@ -1,0 +1,226 @@
+% Compile twice with pdflatex to resolve citations and cross-references.
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[hmargin=3cm,vmargin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+\title{Attempting to Improve Sample Efficiency For Rare-Event Probability Estimation With CorrDiff}
+\author{Elias Leventhal\\[10pt]
+Yale University}
+\date{\today}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Var}{\text{Var}}
+\newcommand{\inner}[1]{\left\langle #1 \right\rangle}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\normal}{\mathcal{N}}
+\newcommand{\ra}{\rightarrow}
+\newcommand{\Eps}{\mathcal{E}}
+\newcommand{\ora}{\overrightarrow}
+\newcommand{\ed}{\overset{d}{=}}
+\newcommand{\soft}{\text{soft}}
+\newcommand{\Ell}{\mathcal{L}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\lp}{\left(}
+\newcommand{\rp}{\right)}
+\newcommand{\lb}{\left(}
+\newcommand{\rb}{\right)}
+\newcommand{\MSE}{\text{MSE}}
+\newcommand{\one}{\mathbbm{1}}
+\newcommand{\qed}{\hfill $\blacksquare$}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\proj}{proj}
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\diag}{\mathbf{diag}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+
+\begin{document}
+
+% Keep manually wrapped author lines centered across the full text width.
+{\setlength{\tabcolsep}{0pt}\maketitle}
+
+\begin{abstract}
+TODO
+\end{abstract}
+
+\section{Introduction}
+
+NVIDIA's CorrDiff model allows for low-resolution global weather forecasts to be accurately downscaled to an ensemble of plausible high-resolution forecasts in specific areas of the world~\cite{corrdiff_og}. One of the most exciting features of CorrDiff is its capacity to simulate \textit{uncertainty} in weather prediction; the probability of rare weather events can be estimated with Monte Carlo sampling on repeated samples from CorrDiff's generative distribution. However, owing to the substantial size of the CorrDiff model, performing this kind of iterated inference could be expensive at large scales.
+
+The goal of my project was to improve the sample efficiency of CorrDiff for estimating the probability of rare events. I wanted to take advantage of the fact that CorrDiff natively exposes the ground-truth regression mean of each pixel, information which is ignored by an out-of-the-box Monte Carlo method. Ultimately, my hope was to make the local-forecasting capability of CorrDiff more accessible to a wide range of downstream users.
+
+\section{Problem Setup}
+To limit the scope of my project, I only considered one kind of rare event: the probability that maximum radar reflectivity (MRR) at a given pixel will exceed some prespecified threshold. Since MRR correlates strongly with the probability of precipitation~\cite{radar}, this could be used to estimate the probability that rain will reach a certain region of Taiwan during a storm event.
+
+Mathematically, let $\{x_{ki}\}_{k = 1}^{N}$ be the MRR observed at pixel $i$ for each of the $N$ samples from the CorrDiff model, and let $\rho_{i}$ be the ground-truth distribution of pixel $i$ (so that $x_{ik} \sim \rho_{i}$). We want to estimate the following "threshold ratio" for each pixel:
+\begin{equation}
+r_{i} \equiv \Pr_{x_{i} \sim \rho_{i}}(x_{i} \ge T).
+\label{eqn:1}
+\end{equation}
+I focused my investigation on pixels $i$ for which $0.01 \le r_{i} \le 0.05$, which I refer to as ``Rare Event Pixels'' (REPs). These correspond to regions of Taiwan which \textit{may} be reached by a given storm, but likely will not be. Such pixels pose a unique challenge for the empirical estimation of $r_{i}$, due to the high variance of Monte Carlo estimators for rare events~\cite{rare_events}.
+
+Intuitively, REPs tend to occur just outside of the margins of storms. A visualization of the REPs for a given storm event in Taiwan (colored by the probability of threshold exceedance) is given in Fig. \ref{fig:1}.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{../img/rare_event_pixels.png}
+  \caption{The Rare Event Pixels (REPs, pixels for which radar reflectivity exceeded the desired threshold with probability between 1\% and 5\%) for an example timepoint. The REPs can be seen to concentrate at the perimeter of major storm features.}
+  \label{fig:1}
+\end{figure}
+
+\subsection{Benchmark Method}\label{sec:benchmark}
+I benchmarked my method against a simple pipeline which uses Monte Carlo sampling to estimate the threshold probability for each pixel, followed by Gaussian Kernel Smoothing (GKS) to reduce variance. Specifically, we start by calculating Monte Carlo threshold ratio estimates $s_{i}$:
+\begin{equation}
+s_{i} = \frac{|\{k \in [N] : x_{ki} \ge T\}|}{N},
+\label{eqn:2}
+\end{equation}
+and then estimate $\hat{r}_{i}$ via
+\begin{equation}
+\hat{r}_{i} = \sum_{j \in N(i)}\alpha_{ij}s_{j},
+\label{eqn:3}
+\end{equation}
+where $\alpha_{ij}$ is an isometric Gaussian kernel:
+\begin{equation}
+\alpha_{ij} = \frac{\exp\lp -\frac{\norm{r_{i} - r_{j}}_{2}^{2}}{2\sigma^{2}}\rp}{\sum_{\ell \in N(i)}\exp\lp -\frac{\norm{r_{i} - r_{\ell}}_{2}^{2}}{2\sigma^{2}}\rp}.
+\label{eqn:4}
+\end{equation}
+
+Increasing the bandwidth $\sigma$ of the Gaussian kernel decreases variance (since more pixel-level observations are used to estimate each $\hat{r}_{i}$ at the cost of introducing bias (since pixels at some distance from the target pixel are being used to estimate its threshold exceedance probability).
+
+Figure \ref{fig:2} shows the empirical threshold exceedance probabilities calculated with GKS for an example timepoint, at various bandwidths, showing this bias-variance tradeoff in action.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{../img/kde_bias_variance.png}
+  \caption{The Effects of Increasing Bandwidth in the GKS Threshold Ratio Estimator. For small bandwidths, the threshold ratio estimates at each REP are highly variable, owing to the small number of observations used. However, larger bandwidths lead to a "blurring" of high-threshold ratio and low-threshold ratio areas of the images, creating bias in TR estimation.}
+  \label{fig:2}
+\end{figure}
+
+\section{PETRA: A New Approach}
+My method, which I am calling PETRA (Post-inference Efficient Threshold Ratio Estimation), aims to estimate the probabilities $r_{i}$ with fewer samples by taking advantage of the regression mean $\mu_{i}$ which CorrDiff exposes for each pixel $i$.
+
+\subsection{Motivation}\label{sec:motivation}
+To ground myself in the behavior of CorrDiff, I started my project by visually exploring different samples drawn from the downscaling algorithm for real-world storm events. An example of these samples in shown in Fig. \ref{fig:3}.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{../img/multiple_samples.png}
+  \caption{}
+  \label{fig:3}
+\end{figure}
+
+We can see from Fig. \ref{fig:3} that different samples from CorrDiff do not differ by random noise added to each pixel independently. Instead, the downsampled plots consist of a relatively fixed set of atmospheric patterns (presumably corresponding to clouds, storm fronts, etc) which shift their position slightly from one plot to the next. This creates strong and complex pixel-pixel correlations in the downsampled prediction plots which are not well-captured by the GKS model.
+
+\subsection{First Attempt: GKS Estimation of Above-Threshold And Below-Threshold Means}
+My first attempt at taking advantage of the observations in Sec. \ref{sec:motivation} was inspired by the following identity: if
+\begin{align}
+\mu_{i}^{(+)} &= \E_{x_{i} \sim \rho_{i}}(x_{i} | x_{i} \ge T), \label{eqn:5} \\
+\mu_{i}^{(-)} &= \E_{x_{i} \sim \rho_{i}}(x_{i} | x_{i} \le T), \label{eqn:6}
+\end{align}
+then
+\begin{equation}
+\mu_{i} = r_{i}\mu_{i}^{(+)} + (1 - r_{i})\mu_{i}^{(-)}. 
+\label{eqn:7}
+\end{equation}
+Equation \ref{eqn:7} follow trivially from the Law of Total Expectation. Intuitively, it states that the mean of the distribution $\rho_{i}$ is equal to a weighted average of the mean of the above-threshold portion of the distribution and the below-threshold portion of the distribution, with the weight being determined by $r_{i}$.
+
+Equation \ref{eqn:7} can be rearranged as follows:
+\begin{equation}
+r_{i} = \frac{\mu_{i} - \mu_{i}^{(-)}}{\mu_{i}^{(+)} - \mu_{i}^{(-)}}.
+\label{eqn:8}
+\end{equation}
+
+Equation \ref{eqn:8} contains one variable which is known analytically ($\mu_{i}$) and two which can be estimated via GKS ($\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$). This creates the same tradeoff discussed in Sec. \ref{sec:benchmark}; using a larger bandwidth for the GKS kernel will reduce the variance in the estimates of $\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$ at the cost of introducing variance. However, inspired by the observations from Sec. \ref{sec:motivation}, my hope was that $\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$ would be more spatially smooth than $r_{i}$. After all, if the same atmospheric feature migrates to different pixels over different CorrDiff samples, then all of the pixels in its plausible range of migrations should have a similar $\mu_{i}^{(+)}$ which is more or less completely determined by the intensity pattern of this atmospheric feature. This phenomenon is illustrated in Fig. \ref{fig:4}, and Fig. \ref{fig:5} shows empirical evidence that $\mu_{i}^{(+)}$ and $\mu_{i}^{(-)}$ are indeed smoother than $r_{i}$ for real-world data.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{../img/moving_storm.png}
+  \caption{An Idealized Illustration of the $\mu_{i}^{(+)}$ Profile Induced by a Moving Storm. In this hypothetical example, a storm feature migrates through a certain region of pixel space, and everywhere it travels, the $\mu_{i}^{(+)}$ signal is dominated by the above threshold mean of the storm itself, causing $\mu_{i}^{(+)}$ to be relatively smooth.}
+  \label{fig:4}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{../img/smooth_mu_partial.png}
+  \caption{Comparing Smoothness of Threshold Ratio to That of $\mu_{i}^{(+)}$. Though $\mu_{i}^{(+)}$ varies considerably over the range of the entire figure, the zoomed-in portions show that it is somewhat smoother than the threshold ratio at the border of a storm region (where most of the REPs are located).}
+  \label{fig:5}
+\end{figure}
+
+The procedure for my first attempt at PETRA is outlined rigorously in Alg. \ref{alg:1}.
+
+\begin{algorithm}[H]
+\caption{First Attempt at PETRA}
+\label{alg:1}
+\begin{algorithmic}[1]
+\REQUIRE Samples $\{x_{k}\}_{k=1}^{N}$, threshold $T$, bandwidth $\sigma$
+\STATE Separate pixel observations into above-threshold and below-threshold groups: for all $i$,
+\begin{align}
+S_{i}^{(+)} \equiv \{k \in [N] : x_{ki} \ge T\} \label{eqn:9} \\
+S_{i}^{(-)} \equiv \{k \in [N] : x_{ki} < T\} \label{eqn:10}.
+\end{align}
+
+\STATE Compute pixel-wise estimates of $\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$:
+\begin{align}
+m_{i}^{(+)} \equiv \frac{1}{|S_{i}^{(+)}|}\sum_{k \in S_{i}^{(+)}} x_{ki} \label{eqn:11}\\
+m_{i}^{(-)} \equiv \frac{1}{|S_{i}^{(-)}|}\sum_{k \in S_{i}^{(-)}} x_{ki}.\label{eqn:12}
+\end{align}
+
+\STATE Smooth the $m_{i}^{(+/-)}$ estimates of $\mu_{i}^{(+/-)}$ using GKS, in order to obtain lower-variance estimates:
+\begin{equation}
+M_{i}^{(+/-)} = \sum_{j \in N(i)}\alpha_{ij}m_{i}^{(+/-)}.
+\label{eqn:13}
+\end{equation}
+
+\STATE Use Eqn. \ref{eqn:8} to estimate the threshold ratio $r_{i}$:
+\begin{equation}
+\hat{r}_{i} = \frac{\mu_{i} - M_{i}^{(-)}}{M_{i}^{(+)} - M_{i}^{(-)}}.
+\label{eqn:14}
+\end{equation}
+\ENSURE Estimated rare-event probabilities $\{r_i\}_{i = 1}^{k}$.
+\end{algorithmic}
+\end{algorithm}
+
+
+\section{Discussion}
+\subsection{First Attempt}
+
+
+\section{Conclusion}
+
+\begin{thebibliography}{9}
+
+\bibitem{corrdiff_og}
+Morteza Mardani, Noah Brenowitz, Yair Cohen, Jaideep Pathak, Chieh-Yu Chen,
+Cheng-Chin Liu, Arash Vahdat, Mohammad Amin Nabian, Tao Ge, Akshay Subramaniam,
+Karthik Kashinath, Jan Kautz, and Mike Pritchard.
+Residual corrective diffusion modeling for km-scale atmospheric downscaling.
+\href{https://arxiv.org/abs/2309.15214v4}{arXiv:2309.15214v4}, 2024.
+
+\bibitem{radar}
+Kuo-Ying Wang and Shun-An Liao.
+Lightning, radar reflectivity, infrared brightness temperature,
+and surface rainfall during the 2--4 July 2004 severe convective system over Taiwan area.
+\textit{Journal of Geophysical Research}, 111, D05206, 2006.
+\href{https://doi.org/10.1029/2005JD006411}{doi:10.1029/2005JD006411}.
+
+\bibitem{rare_events}
+Jérôme Morio, Mathieu Balesdent, Damien Jacquemart, and Christelle Vergé.
+A survey of rare event simulation methods for static input--output models.
+\textit{Simulation Modelling Practice and Theory}, 49, 287--304, 2014.
+\href{https://doi.org/10.1016/j.simpat.2014.10.007}{doi:10.1016/j.simpat.2014.10.007}.
+
+\end{thebibliography}
+
+\end{document}
