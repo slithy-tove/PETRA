@@ -1,3 +1,7 @@
+<div style="background-color:#f0f0f0; padding:10px; border-radius:5px;">
+<small><strong>AI Use Statement:</strong> Generative AI was used for setting up a data pipeline, benchmarking algorithms, editing code files, and generating Fig. 4. It was <strong>not</strong> used for project conception and decisionmaking, mathematical calculations, or writing this report.</small>
+</div>
+
 # PETRA: Sample-Efficient Postprocessing for CorrDiff
 ## Introduction
 NVIDIA's CorrDiff model allows for low-resolution global weather forecasts to be accurately downscaled to an ensemble of plausible high-resolution forecasts in specific areas of the world. One of the most exciting features of CorrDiff is its capacity to simulate *uncertainty* in weather prediction; the probability of rare weather events can be estimated with Monte Carlo sampling on repeated samples from CorrDiff's generative distribution:
@@ -23,7 +27,7 @@ Details on the motivation, theory, and performance of `PETRA` are all given in t
 | `src/utils/` | Image indexing and helper functions for identifying rare-event pixels and sampling pixels. |
 
 ## Quickstart
-```{python}
+```python
 from data import load_data
 from src.estimate import PETRAv2Estimator
 
