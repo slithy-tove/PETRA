@@ -103,65 +103,54 @@ Figure \ref{fig:2} shows the empirical threshold exceedance probabilities calcul
 
 \begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{../img/kde_bias_variance.png}
-  \caption{The Effects of Increasing Bandwidth in the GKS Threshold Ratio Estimator. For small bandwidths, the threshold ratio estimates at each REP are highly variable, owing to the small number of observations used. However, larger bandwidths lead to a "blurring" of high-threshold ratio and low-threshold ratio areas of the images, creating bias in TR estimation.}
+  \includegraphics[width=\linewidth]{../img/gks_bias_variance.png}
+  \caption{The Effects of Increasing Bandwidth in the GKS Threshold Ratio Estimator. For small bandwidths, the threshold ratio estimates at each REP are highly variable, owing to the small number of observations used. However, larger bandwidths lead to a "blurring" of high-threshold ratio and low-threshold ratio areas of the images, creating bias in threshold ratio estimation.}
   \label{fig:2}
 \end{figure}
 
 \section{PETRA: A New Approach}
-My method, which I am calling PETRA (Post-inference Efficient Threshold Ratio Estimation), aims to estimate the probabilities $r_{i}$ with fewer samples by taking advantage of the regression mean $\mu_{i}$ which CorrDiff exposes for each pixel $i$.
+My method, which I am calling PETRA (Post-inference Efficient Threshold Ratio Estimation), aims to estimate the probabilities $r_{i}$ with fewer samples by taking advantage of the exposed regression mean $\mu_{i}$ from CorrDiff.
 
 \subsection{Motivation}\label{sec:motivation}
-To ground myself in the behavior of CorrDiff, I started my project by visually exploring different samples drawn from the downscaling algorithm for real-world storm events. An example of these samples in shown in Fig. \ref{fig:3}.
+Figure \ref{fig:3} shows an example of drawing multiple downscaled samples from a single timepoint with CorrDiff. This figure hints that different sampled images depict roughly the same atmospheric features, but in slightly different locations and with slightly different shapes. If this is true, it would imply that the regression mean $\mu_{i}$ is a kind of "convolution" between the natural geometry of the atmospheric feature and the range of locations where it could be found.
 
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\linewidth]{../img/multiple_samples.png}
-  \caption{}
+  \caption{Multiple Samples of CorrDiff On The Same Timepoint. Though all three samples look similar from a distance, zooming in reveals local variability. The zoomed region of the plot evokes a single storm cloud whose location varies from one sample to the next.}
   \label{fig:3}
 \end{figure}
-
-We can see from Fig. \ref{fig:3} that different samples from CorrDiff do not differ by random noise added to each pixel independently. Instead, the downsampled plots consist of a relatively fixed set of atmospheric patterns (presumably corresponding to clouds, storm fronts, etc) which shift their position slightly from one plot to the next. This creates strong and complex pixel-pixel correlations in the downsampled prediction plots which are not well-captured by the GKS model.
 
 \subsection{First Attempt: GKS Estimation of Above-Threshold And Below-Threshold Means}
 My first attempt at taking advantage of the observations in Sec. \ref{sec:motivation} was inspired by the following identity: if
 \begin{align}
 \mu_{i}^{(+)} &= \E_{x_{i} \sim \rho_{i}}(x_{i} | x_{i} \ge T), \label{eqn:5} \\
-\mu_{i}^{(-)} &= \E_{x_{i} \sim \rho_{i}}(x_{i} | x_{i} \le T), \label{eqn:6}
+\mu_{i}^{(-)} &= \E_{x_{i} \sim \rho_{i}}(x_{i} | x_{i} < T), \label{eqn:6}
 \end{align}
 then
 \begin{equation}
 \mu_{i} = r_{i}\mu_{i}^{(+)} + (1 - r_{i})\mu_{i}^{(-)}. 
 \label{eqn:7}
 \end{equation}
-Equation \ref{eqn:7} follow trivially from the Law of Total Expectation. Intuitively, it states that the mean of the distribution $\rho_{i}$ is equal to a weighted average of the mean of the above-threshold portion of the distribution and the below-threshold portion of the distribution, with the weight being determined by $r_{i}$.
-
-Equation \ref{eqn:7} can be rearranged as follows:
+Equation \ref{eqn:7} follow trivially from the Law of Total Expectation. It can be rearranged as follows:
 \begin{equation}
 r_{i} = \frac{\mu_{i} - \mu_{i}^{(-)}}{\mu_{i}^{(+)} - \mu_{i}^{(-)}}.
 \label{eqn:8}
 \end{equation}
 
-Equation \ref{eqn:8} contains one variable which is known analytically ($\mu_{i}$) and two which can be estimated via GKS ($\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$). This creates the same tradeoff discussed in Sec. \ref{sec:benchmark}; using a larger bandwidth for the GKS kernel will reduce the variance in the estimates of $\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$ at the cost of introducing variance. However, inspired by the observations from Sec. \ref{sec:motivation}, my hope was that $\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$ would be more spatially smooth than $r_{i}$. After all, if the same atmospheric feature migrates to different pixels over different CorrDiff samples, then all of the pixels in its plausible range of migrations should have a similar $\mu_{i}^{(+)}$ which is more or less completely determined by the intensity pattern of this atmospheric feature. This phenomenon is illustrated in Fig. \ref{fig:4}, and Fig. \ref{fig:5} shows empirical evidence that $\mu_{i}^{(+)}$ and $\mu_{i}^{(-)}$ are indeed smoother than $r_{i}$ for real-world data.
+Equation \ref{eqn:8} contains one variable which is provided by the regression portion of CorrDiff ($\mu_{i}$) and two which can be estimated via GKS ($\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$). This creates the same tradeoff discussed in Sec. \ref{sec:benchmark}; using a larger bandwidth for the GKS kernel will reduce the variance in the estimates of $\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$ at the cost of introducing variance. However, inspired by the observations from Sec. \ref{sec:motivation}, my hope was that $\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$ would be more spatially smooth than $r_{i}$. After all, if a storm migrates through a region of space, then all of the pixels in its migration path will have an akove-threshold mean $\mu_{i}^{(+)}$ which is close to the above-threshold mean of the storm (since a pixel will only be above the threshold when the storm is overhead).
 
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\linewidth]{../img/moving_storm.png}
-  \caption{An Idealized Illustration of the $\mu_{i}^{(+)}$ Profile Induced by a Moving Storm. In this hypothetical example, a storm feature migrates through a certain region of pixel space, and everywhere it travels, the $\mu_{i}^{(+)}$ signal is dominated by the above threshold mean of the storm itself, causing $\mu_{i}^{(+)}$ to be relatively smooth.}
+  \caption{An Idealized Illustration of the $\mu_{i}^{(+)}$ Profile Induced by a Moving Storm. In this hypothetical example, a storm feature migrates through a certain region of pixel space, and everywhere it travels, the $\mu_{i}^{(+)}$ signal is dominated by the above--threshold mean of the storm itself, causing $\mu_{i}^{(+)}$ to be relatively smooth.}
   \label{fig:4}
-\end{figure}
-
-\begin{figure}[tbp]
-  \centering
-  \includegraphics[width=\linewidth]{../img/smooth_mu_partial.png}
-  \caption{Comparing Smoothness of Threshold Ratio to That of $\mu_{i}^{(+)}$. Though $\mu_{i}^{(+)}$ varies considerably over the range of the entire figure, the zoomed-in portions show that it is somewhat smoother than the threshold ratio at the border of a storm region (where most of the REPs are located).}
-  \label{fig:5}
 \end{figure}
 
 The procedure for my first attempt at PETRA is outlined rigorously in Alg. \ref{alg:1}.
 
 \begin{algorithm}[H]
-\caption{First Attempt at PETRA}
+\caption{PETRAv1}
 \label{alg:1}
 \begin{algorithmic}[1]
 \REQUIRE Samples $\{x_{k}\}_{k=1}^{N}$, threshold $T$, bandwidth $\sigma$
@@ -192,12 +181,99 @@ M_{i}^{(+/-)} = \sum_{j \in N(i)}\alpha_{ij}m_{i}^{(+/-)}.
 \end{algorithmic}
 \end{algorithm}
 
+\subsection{Second Attempt: Regression-Mean-Informed Kernel Smoothing}
+Another way to interpret Fig. \ref{fig:4} is that the regression mean $\mu_{i}$ leaves a ``fingerprint'' of where each storm has been, elevating $\mu_{i}$ in regions that are within its range of migration. Thus, nearby pixels with similar values of $\mu_{i}$ are likely to be impacted by the same regions of the same storms, which means that they can share information more effectively than pixels with different $\mu_{i}$ values. For this reason, I explored treating the regression mean of each pixel as an additional "spatial coordinate" for the purposes of the smoothing kernel, so that Eqn. \ref{eqn:4} is replaced by
+\begin{equation}
+K_{ij} = \exp\lp -\frac{\norm{r_{i} - r_{j}}_{2}^{2}}{2\sigma_{x}^{2}} - \frac{(\mu_{i} - \mu_{j})^{2}}{2\sigma_{\mu}^{2}}\rp
+\label{eqn:15}
+\end{equation}
+and then the "mixed kernel" is
+\begin{equation}
+\bar{\alpha}_{ij} = \frac{K_{ij}}{\sum_{\ell \in N(i)}K_{i\ell}},
+\label{eqn:16}
+\end{equation}
+where $\sigma_{x}$ and $\sigma_{\mu}$ are now independent "spatial bandwidth" and "mean bandwidth" parameters. To avoid introducing additional freely varying hyperparameters, I selected $\sigma_{\mu}$ such that the spatial and regression-mean terms in Eqn. \ref{eqn:15} are roughly on the same order of magnitude:
+\begin{equation}
+\sigma_{\mu} = \sigma_{x}\sqrt{\frac{\sum_{j \in N(i)}(\mu_{i} - \mu_{j})^{2}}{\sum_{j \in N(i)}\norm{r_{i} - r_{j}}_{2}^{2}}}
+\label{eqn:18}
+\end{equation}
 
-\section{Discussion}
-\subsection{First Attempt}
+Visually, the use of regression mean as a kind of modified "spatial coordinate" can be seen to distort the Gaussian kernel so that it extends further along level sets of the regression mean, and is squashed perpendicular to them. This allows the kernel to take on the nonlinear geometry of the storm, rather than being constrained by the linear geometry of a Gaussian kernel. This is visualized in Fig. \ref{fig:8}.
 
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{../img/mixed_kernel.png}
+  \caption{Comparing the Isometric Gaussian Kernel Used in GKS to the "Mixed Kernel" Used in PETRAv2.}
+  \label{fig:8}
+\end{figure}
+
+
+This algorithm ("PETRAv2") is represented algorithmically in Alg. \ref{alg:2}.
+
+\begin{algorithm}[H]
+\caption{PETRAv2}
+\label{alg:2}
+\begin{algorithmic}[1]
+\REQUIRE Samples $\{x_{k}\}_{k=1}^{N}$, threshold $T$, bandwidth $\sigma$
+\STATE Compute the Monte Carlo estimate of the threshold ratio for each pixel:
+\begin{equation}
+s_{i} = \frac{|\{k \in [N] : x_{ki} \ge T\}|}{N}.
+\label{eqn:17}
+\end{equation}
+
+\STATE Compute "affinity values" between neighboring pixels using a Gaussian kernel which takes into account both spatial distance and distance between the regression means (Eqn. \ref{eqn:15}).
+
+\STATE Convert affinity values to kernel values by normalizing (Eqn. \ref{eqn:16}).
+
+\STATE Smooth the Monte Carlo estimates with the mixed kernel $\alpha$ to reduce variance:
+\begin{equation}
+\hat{r}_{i} = \sum_{j \in N(i)}\bar{\alpha}_{ij}s_{j},
+\label{eqn:14}
+\end{equation}
+\ENSURE Estimated rare-event probabilities $\{r_i\}_{i = 1}^{k}$.
+\end{algorithmic}
+\end{algorithm}
+
+\section{Results}
+\subsection{Experiment Details}
+Both variants of PETRA were benchmarked against a dataset of 1000 samples of the CorrDiff algorithm from each of five timepoints. The timepoints were all chosen from within typhoons In-fa and Chanthu, in order to focus analysis on the kinds of extreme weather events where threshold ratio estimation is most likely to have real-world applications. From within the 1000 samples for each timepoint, subsamples of various sizes (1, 2, 5, and 20) were randomly selected with replacement, and all three algorithms (GKS, PETRAv1, and PETRAv2) were used to estimate the threshold ratio of each pixel. The algorithms were assessed on their bias (average squared distance between the mean threshold ratio estimate over all subsamples and the mean threshold ratio from the full 1000-element sample), and their variance (variance of threshold ratio estimate between subsamples), which obey an inverse relationship as we sweep bandwidth.
+
+\subsection{Benchmarking PETRAv1}
+The bias-variance tradeoff for a sweep of different bandwidth values for both GKS and PETRAv1 is reported in Fig. \ref{fig:6}. PETRAv1 consistently performed worse than the GKS algorithm, exhibiting both higher bias and higher variance for every combination of bandwidth and sample size. The bias-variance curves for the two algorithms are roughly parallel, indicating that PETRAv1 performs worse by approximately a constant factor than GKS for every hyperparameter combination.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{../evaluate/bias_variance_grid_v1.png}
+  \caption{Bias-Variance Tradeoff in GKS and PETRAv1 By Sweeping Over Bandwidth. PETRA exhibits both substantially higher bias and variance throughout the hyperparameter range.}
+  \label{fig:6}
+\end{figure}
+
+\subsection{Benchmarking PETRAv2}
+In constrast, the PETRAv2 exhibits a substantially better bias-variance tradeoff than GKS across all investigated sample sizes, as shown in Fig. \ref{fig:9}. While PETRAv2 outperformed GKS across the entire hyperparameter sweep, the difference was most notable for large bandwidths (the high-bias, low-variance part of the plots). This indicates that a key advantage of PETRAv2 over GKS is its ability to use a substantially larger bandwidth without incurring too much additional variance.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{../evaluate/bias_variance_grid_v2.png}
+  \caption{Bias-Variance Tradeoff in GKS and PETRAv2 By Sweeping Over Bandwidth. PETRA exhibits a substantially better bias-variance curve than GKS, with the improvements in bias being especially notable.}
+  \label{fig:9}
+\end{figure}
 
 \section{Conclusion}
+The success of PETRAv2 validates the central hypothesis of my project: that taking advantage of the regression-mean information provided by CorrDiff can be used to substantially improve the sample efficiency of rare event probability estimation. The asymmetric kernel described in Eqns. \ref{eqn:15} and \ref{eqn:16} is able to wrap around atmospheric features following the level sets of the regression mean, thus learning the local non-Euclidean geometry of a given atmospheric state. This allows PETRAv2 to use substantially higher bandwidths without incurring too much additional bias, thereby reducing the variance of the threshold ratio estimate.
+
+On the other hand, the failure of PETRAv1 highlights the potential pitfalls of relying on the regression mean for threshold ratio estimation. Despite the theoretical promise of Eqn. \ref{eqn:8}, this estimator proved to be noisier than the vanilla GKS estimate due to amplification of noise in the below-threshold means $m_{i}^{(-)}$.
+
+\subsection{Failure of First PETRA Algorithm}
+The failure of the first attempt at the PETRA algorithm suggests that the probability estimator in Eqn. \ref{eqn:8} is inherently unstable. When $r_{i}$ is a small positive number (as it is for Rare Event Pixels), small fluctuations in $\mu_{i}^{(-)}$ or $\mu_{i}^{(+)}$ can be larger in amplitude than the desired signal $\mu_{i}$. In particular, experimental results suggest that variability in $\mu_{i}^{(-)}$ is the primary culprit; Fig. \ref{fig:7} shows that $\mu_{i}^{(-)}$ can be substantially more spatially variable than $r_{i}$ for real-world data. 
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{../img/smooth_mu_full.png}
+  \caption{Comparing Smoothness of Threshold Ratio to That of $\mu_{i}^{(+)}$ and $\mu_{i}^{(-)}$. Although $\mu_{i}^{(+)}$ seems to exhibit less local variability than the threshold ratio, this shows that sampling noise in $\mu_{i}^{(-)}$ can easily outweigh noise in the Monte Carlo probability estimate for $r_{i}$.}
+  \label{fig:7}
+\end{figure}
+
+Indeed, PETRA predicted a \textit{negative} threshold probability for many pixels, owing to instances in which $\mu_{i}^{(-)}$ happened to be less than $\mu_{i}$. While such predictions could be clipped to zero without issue, this reflects the presence of strong underlying variance in the $\mu_{i}^{(-)}$ values which make the estimator in Eqn. \ref{eqn:8} unstable.
 
 \begin{thebibliography}{9}
 

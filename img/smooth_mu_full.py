@@ -12,8 +12,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(WORKSPACE))
 
 DATA_PATH = WORKSPACE / "data" / "data.npz"
-CHANNEL_NAME = "maximum_radar_reflectivity"
-TIMEPOINT = "2021-08-12T19:00:00Z"
+TIMEPOINT = "2021-07-23T12:00:00Z"
 
 # Fixed parameters for this static plot
 THRESHOLD = 10.0
@@ -22,8 +21,8 @@ MAX_PROB = 0.05
 OUTPUT_FIG = Path(__file__).with_name("smooth_mu_full.png")
 
 # A varied 32-by-32 region where every pixel has both active and inactive samples.
-ZOOM_ROWS = slice(70, 100)
-ZOOM_COLS = slice(225, 265)
+ZOOM_ROWS = slice(420, 440)
+ZOOM_COLS = slice(160, 180)
 
 
 def load_data() -> tuple[np.ndarray, np.ndarray]:
@@ -37,13 +36,12 @@ def load_data() -> tuple[np.ndarray, np.ndarray]:
         Shape ``(w, h)`` – the regression mean (unused here but kept for parity).
     """
     with np.load(DATA_PATH, allow_pickle=False) as data:
-        channel_idx = data["out_channel_names"].tolist().index(CHANNEL_NAME)
-        time_idx = data["times"].tolist().index(TIMEPOINT)
+        time_idx = data["timepoints"].tolist().index(TIMEPOINT)
         samples = np.ascontiguousarray(
-            data["diff_samples"][time_idx, ..., channel_idx]
+            data["diff_samples"][time_idx]
         )  # (k, w, h)
         reg_mean = np.ascontiguousarray(
-            data["reg_means"][time_idx, ..., channel_idx]
+            data["reg_means"][time_idx]
         )  # (w, h)
     return samples, reg_mean
 
@@ -74,7 +72,7 @@ def main() -> None:
     left, right = ZOOM_COLS.start - 0.5, ZOOM_COLS.stop - 0.5
     top, bottom = ZOOM_ROWS.start - 0.5, ZOOM_ROWS.stop - 0.5
     fields = (active_prop, mu_plus, mu_minus)
-    titles = ("Active Proportion", "Mu Plus", "Mu Minus")
+    titles = ("Active Proportion", r"$\mu_{i}^{(+)}$", r"$\mu_{i}^{(-)}$")
 
     for full_ax, zoom_ax, field, title in zip(*axes, fields, titles):
         full_image = full_ax.imshow(field, cmap="viridis")

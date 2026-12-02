@@ -7,33 +7,38 @@ from src.utils import ImageIndexer, sample_pixels, find_reps
 A threshold ratio estimator which uses a symmetric Gaussian kernel to incorporate information from nearby pixels.
 """
 
-class KDEEstimator:
-    def __init__(self, diff_samples: np.ndarray, threshold: float, bounds: tuple, reg_mean: np.ndarray = None) -> None:
+class GKSEstimator:
+    def __init__(self, diff_samples: np.ndarray, threshold: float, bounds: tuple, reg_mean: np.ndarray = None, n_reps: int = None) -> None:
         """
         diff_samples: k sampled downscaled distributions from the diffusion model, shape (k, w, h)
         threshold: threshold for pixel intensity
         bounds: the (minimum, maximum) threshold exceedance ratio of interest.
         reg_mean: the ground-truth mean intensity for each pixel produced from CorrDiff, shape (w, h)
+        n_reps: how many REPs we want to keep
         """
         self.diff_samples = diff_samples
         self.threshold = threshold
         self.bounds = bounds
-        self.k, self.w, self. h = diff_samples.shape
+        self.k, self.w, self. h = diff_samples.shape  # ERROR: typo in attribute assignment
         self.indexer = ImageIndexer(w = self.w, h = self.h)
 
         # find Rare Event Pixel coordinates
         self.reps = find_reps(img_samples = diff_samples,
                               threshold = threshold,
                               bounds = bounds) # (n_reps, 2)
+        if n_reps is not None:
+            if n_reps < len(self.reps):
+                idx = np.random.choice(len(self.reps), size=n_reps, replace=False)
+                self.reps = self.reps[idx]
         self.n_reps = len(self.reps)
 
     def sample_ratios(self, n_samples: int, sample_size: int, bandwidth: float):
         """
-        Compute a KDE estimate of the threshold exceedance ratio at each REP.
+        Estimate the threshold exceedance ratio at each REP using Gaussian kernel smoothing.
         Inputs:
         n_samples: int, how many times to compute the sample.
         sample_size: number of items drawn in each sample.
-        bandwidth: bandwidth of the Gaussian KDE in pixels
+        bandwidth: Gaussian kernel bandwidth in pixels
         """
         # only look at the neighbors for which the kernel value will be sufficiently large
         radius = int(np.ceil(np.sqrt(-2 * np.log(1e-4)) * bandwidth))

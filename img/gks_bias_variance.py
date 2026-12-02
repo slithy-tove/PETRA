@@ -6,21 +6,20 @@ matplotlib.use("Agg")
 import numpy as np
 import matplotlib.pyplot as plt
 
-from src.estimate import KDEEstimator
-
 WORKSPACE = Path(__file__).resolve().parent.parent
 if __package__ in (None, ""):
     sys.path.insert(0, str(WORKSPACE))
 
+from src.estimate import GKSEstimator
+
 DATA_PATH = WORKSPACE / "data" / "data.npz"
-CHANNEL_NAME = "maximum_radar_reflectivity"
-TIMEPOINT = "2021-08-12T19:00:00Z"
+TIMEPOINT = "2021-07-23T12:00:00Z"
 
 # Fixed parameters for this static plot
 THRESHOLD = 10.0
 MIN_PROB = -1  # to ensure all pixels are REPs
 MAX_PROB = 2  # to ensure all pixels are REPs
-OUTPUT_FIG = Path(__file__).with_name("kde_bias_variance.png")
+OUTPUT_FIG = Path(__file__).with_name("gks_bias_variance.png")
 BANDWIDTHS = [1, 2, 5, 10]
 
 
@@ -35,13 +34,12 @@ def load_data() -> tuple[np.ndarray, np.ndarray]:
         Shape ``(w, h)`` – the regression mean (unused here but kept for parity).
     """
     with np.load(DATA_PATH, allow_pickle=False) as data:
-        channel_idx = data["out_channel_names"].tolist().index(CHANNEL_NAME)
-        time_idx = data["times"].tolist().index(TIMEPOINT)
+        time_idx = data["timepoints"].tolist().index(TIMEPOINT)
         samples = np.ascontiguousarray(
-            data["diff_samples"][time_idx, ..., channel_idx]
+            data["diff_samples"][time_idx]
         )  # (k, w, h)
         reg_mean = np.ascontiguousarray(
-            data["reg_means"][time_idx, ..., channel_idx]
+            data["reg_means"][time_idx]
         )  # (w, h)
     return samples, reg_mean
 
@@ -49,8 +47,8 @@ def load_data() -> tuple[np.ndarray, np.ndarray]:
 def main() -> None:
     samples, reg_mean = load_data()
 
-    # load KDEEstimator which treats all pixels as REPs
-    estimator = KDEEstimator(
+    # load GKSEstimator which treats all pixels as REPs
+    estimator = GKSEstimator(
         diff_samples=samples,
         reg_mean=reg_mean,
         bounds=(MIN_PROB, MAX_PROB),

@@ -12,8 +12,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(WORKSPACE))
 
 DATA_PATH = WORKSPACE / "data" / "data.npz"
-CHANNEL_NAME = "maximum_radar_reflectivity"
-TIMEPOINT = "2021-08-12T19:00:00Z"
+TIMEPOINT = "2021-07-23T12:00:00Z"
 
 # Fixed parameters for this static plot
 THRESHOLD = 30.0
@@ -22,10 +21,10 @@ MAX_PROB = 0.05
 OUTPUT_FIG = Path(__file__).with_name("multiple_samples.png")
 
 # Bounding‑box hyperparameters (horizontal and vertical edges)
-BOX_H_START = 10  # left column index
-BOX_H_END = 50    # right column index (exclusive)
-BOX_V_START = 20  # top row index
-BOX_V_END = 70    # bottom row index (exclusive)
+BOX_H_START = 270  # left column index
+BOX_H_END = 330    # right column index (exclusive)
+BOX_V_START = 290  # top row index
+BOX_V_END = 380    # bottom row index (exclusive)
 
 
 def load_data() -> tuple[np.ndarray, np.ndarray]:
@@ -39,13 +38,12 @@ def load_data() -> tuple[np.ndarray, np.ndarray]:
         Shape ``(w, h)`` – the regression mean (unused here but kept for parity).
     """
     with np.load(DATA_PATH, allow_pickle=False) as data:
-        channel_idx = data["out_channel_names"].tolist().index(CHANNEL_NAME)
-        time_idx = data["times"].tolist().index(TIMEPOINT)
+        time_idx = data["timepoints"].tolist().index(TIMEPOINT)
         samples = np.ascontiguousarray(
-            data["diff_samples"][time_idx, ..., channel_idx]
+            data["diff_samples"][time_idx]
         )  # (k, w, h)
         reg_mean = np.ascontiguousarray(
-            data["reg_means"][time_idx, ..., channel_idx]
+            data["reg_means"][time_idx]
         )  # (w, h)
     return samples, reg_mean
 
