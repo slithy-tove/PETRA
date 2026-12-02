@@ -1,9 +1,0 @@
-# Data migration report
-
-The archive contains `diff_samples` with shape `(5, 1000, 448, 448)`, `reg_means` with shape `(5, 448, 448)`, and `timepoints` with five timestamps. Updated the plotting scripts and both sweep scripts to use these keys and the already-selected channel without indexing a channel axis. The plots now select `2021-07-23T12:00:00Z`, the first available timestamp; their other plotting parameters remain unchanged.
-
-Corrected the v2 sweep's undefined estimator reference and its incompatible bandwidth argument. The Modal wrapper runs the v1 sweep, so its expected result filename was corrected to match that script. Its memory allocation was raised from 2 GiB to 8 GiB because the new sample array alone occupies about 3.74 GiB. The files under `evaluate` are in a directory recorded as a Git submodule; ensure that directory is properly initialized and its changes committed separately if using Git to transfer the work.
-
-Regenerated the six figures produced by Python scripts in `img`. `moving_storm.png` has no corresponding visualization script and was left as it was. No evaluation sweeps were run. Python compilation succeeded, and all three estimators produced finite output in a small smoke test using the new data. This does not verify the full sweeps or Modal execution.
-
-One numerical limitation remains in the v2 estimator: if regression means are constant throughout a kernel neighborhood, its computed regression-mean bandwidth is zero and can produce invalid values. This is an existing estimator issue, not a channel-selection error; it needs a deliberate choice of fallback before a full sweep can be guaranteed in that case. Fixed zoom regions and kernel locations were retained, so their scientific usefulness should be checked for the newly selected timestamp.
