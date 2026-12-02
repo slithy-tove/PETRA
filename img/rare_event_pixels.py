@@ -10,7 +10,8 @@ WORKSPACE = Path(__file__).resolve().parent.parent
 if __package__ in (None, ""):
     sys.path.insert(0, str(WORKSPACE))
 
-DATA_PATH = WORKSPACE / "data" / "data.npz"
+from data import load_data
+
 TIMEPOINT = "2021-07-23T12:00:00Z"
 
 # Fixed parameters for this static plot
@@ -20,7 +21,7 @@ MAX_PROB = 0.05
 OUTPUT_FIG = Path(__file__).with_name("rare_event_pixels.png")
 
 
-def load_data() -> tuple[np.ndarray, np.ndarray]:
+def load_plot_data() -> tuple[np.ndarray, np.ndarray]:
     """Load the sample and regression‑mean arrays for the selected channel.
 
     Returns
@@ -30,7 +31,7 @@ def load_data() -> tuple[np.ndarray, np.ndarray]:
     reg_mean : np.ndarray
         Shape ``(w, h)`` – the regression mean (unused here but kept for parity).
     """
-    with np.load(DATA_PATH, allow_pickle=False) as data:
+    with load_data() as data:
         time_idx = data["timepoints"].tolist().index(TIMEPOINT)
         samples = np.ascontiguousarray(
             data["diff_samples"][time_idx]
@@ -49,7 +50,7 @@ def main() -> None:
     and ``MAX_PROB`` for a fixed ``THRESHOLD``.  The figure is saved to
     ``OUTPUT_FIG``.
     """
-    samples, reg_mean = load_data()
+    samples, reg_mean = load_plot_data()
 
     # Compute the proportion of samples exceeding the fixed threshold per pixel
     active_prop = np.mean(samples > THRESHOLD, axis=0)

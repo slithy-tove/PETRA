@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023) (preloaded format=pdflatex 2026.3.4)  2 DEC 2026 00:57
+This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023) (preloaded format=pdflatex 2026.3.4)  2 DEC 2026 01:13
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -23,6 +23,9 @@ File: size10.clo 2022/07/02 v1.4n Standard LaTeX file (size option)
 \belowcaptionskip=\skip49
 \bibindent=\dimen140
 )
+(/usr/share/texlive/texmf-dist/tex/generic/iftex/iftex.sty
+Package: iftex 2022/02/03 v1.0f TeX engine tests
+)
 (/usr/share/texlive/texmf-dist/tex/latex/geometry/geometry.sty
 Package: geometry 2020/01/02 v5.9 Page Geometry
 
@@ -32,10 +35,7 @@ Package: keyval 2022/05/29 v1.15 key=value parser (DPC)
 )
 (/usr/share/texlive/texmf-dist/tex/generic/iftex/ifvtex.sty
 Package: ifvtex 2019/10/25 v1.7 ifvtex legacy package. Use iftex instead.
-
-(/usr/share/texlive/texmf-dist/tex/generic/iftex/iftex.sty
-Package: iftex 2022/02/03 v1.0f TeX engine tests
-))
+)
 \Gm@cnth=\count193
 \Gm@cntv=\count194
 \c@Gm@tempcnt=\count195
@@ -147,6 +147,25 @@ File: pdftex.def 2022/09/22 v1.2b Graphics/color driver for pdftex
 ))
 \Gin@req@height=\dimen158
 \Gin@req@width=\dimen159
+)
+(/usr/share/texlive/texmf-dist/tex/latex/xcolor/xcolor.sty
+Package: xcolor 2022/06/12 v2.14 LaTeX color extensions (UK)
+
+(/usr/share/texlive/texmf-dist/tex/latex/graphics-cfg/color.cfg
+File: color.cfg 2016/01/02 v1.6 sample color configuration
+)
+Package xcolor Info: Driver file: pdftex.def on input line 227.
+
+(/usr/share/texlive/texmf-dist/tex/latex/graphics/mathcolor.ltx)
+Package xcolor Info: Model `cmy' substituted by `cmy0' on input line 1353.
+Package xcolor Info: Model `hsb' substituted by `rgb' on input line 1357.
+Package xcolor Info: Model `RGB' extended on input line 1369.
+Package xcolor Info: Model `HTML' substituted by `rgb' on input line 1371.
+Package xcolor Info: Model `Hsb' substituted by `hsb' on input line 1372.
+Package xcolor Info: Model `tHsb' substituted by `hsb' on input line 1373.
+Package xcolor Info: Model `HSB' substituted by `hsb' on input line 1374.
+Package xcolor Info: Model `Gray' substituted by `gray' on input line 1375.
+Package xcolor Info: Model `wave' substituted by `hsb' on input line 1376.
 )
 (/usr/share/texlive/texmf-dist/tex/latex/hyperref/hyperref.sty
 Package: hyperref 2023-02-07 v7.00v Hypertext links for LaTeX
@@ -325,24 +344,24 @@ LaTeX Warning: Label `eqn:14' multiply defined.
 )
 \openout1 = `petra.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 49.
-LaTeX Font Info:    ... okay on input line 49.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 61.
+LaTeX Font Info:    ... okay on input line 61.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 61.
+LaTeX Font Info:    ... okay on input line 61.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 61.
+LaTeX Font Info:    ... okay on input line 61.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 61.
+LaTeX Font Info:    ... okay on input line 61.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 61.
+LaTeX Font Info:    ... okay on input line 61.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 61.
+LaTeX Font Info:    ... okay on input line 61.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 61.
+LaTeX Font Info:    ... okay on input line 61.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 61.
+LaTeX Font Info:    ... okay on input line 61.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 61.
+LaTeX Font Info:    ... okay on input line 61.
 
 *geometry* driver: auto-detecting
 *geometry* detected driver: pdftex
@@ -400,26 +419,19 @@ Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
 File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
 e
 ))
-(/usr/share/texlive/texmf-dist/tex/latex/graphics/color.sty
-Package: color 2022/01/06 v1.3d Standard LaTeX Color (DPC)
+Package hyperref Info: Link coloring ON on input line 61.
 
-(/usr/share/texlive/texmf-dist/tex/latex/graphics-cfg/color.cfg
-File: color.cfg 2016/01/02 v1.6 sample color configuration
-)
-Package color Info: Driver file: pdftex.def on input line 149.
-
-(/usr/share/texlive/texmf-dist/tex/latex/graphics/mathcolor.ltx))
-Package hyperref Info: Link coloring ON on input line 49.
- (./petra.out) (./petra.out)
+(./petra.out) (./petra.out)
 \@outlinefile=\write3
 \openout3 = `petra.out'.
 
-LaTeX Font Info:    Trying to load font information for U+msa on input line 52.
+LaTeX Font Info:    Trying to load font information for U+msa on input line 64.
 
- (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd
+
+(/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 52.
+LaTeX Font Info:    Trying to load font information for U+msb on input line 64.
 
 
 (/usr/share/texlive/texmf-dist/tex/latex/amsfonts/umsb.fd
@@ -427,31 +439,30 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 ) [1
 
 {/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map}]
-<../img/rare_event_pixels.png, id=77, 761.7258pt x 326.6604pt>
+<../img/rare_event_pixels.png, id=74, 761.7258pt x 326.6604pt>
 File: ../img/rare_event_pixels.png Graphic file (type png)
 <use ../img/rare_event_pixels.png>
-Package pdftex.def Info: ../img/rare_event_pixels.png  used on input line 78.
+Package pdftex.def Info: ../img/rare_event_pixels.png  used on input line 93.
 (pdftex.def)             Requested size: 443.57848pt x 190.22577pt.
-<../img/gks_bias_variance.png, id=80, 1156.32pt x 289.08pt>
+<../img/gks_bias_variance.png, id=77, 1156.32pt x 289.08pt>
 File: ../img/gks_bias_variance.png Graphic file (type png)
 <use ../img/gks_bias_variance.png>
-Package pdftex.def Info: ../img/gks_bias_variance.png  used on input line 106.
+Package pdftex.def Info: ../img/gks_bias_variance.png  used on input line 121.
 (pdftex.def)             Requested size: 443.57848pt x 110.89253pt.
  [2
 pdfTeX warning (ext4): destination with the same identifier (name{figure.1}) ha
 s been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.114 \subsection
-                 {Motivation}\label{sec:motivation} <../img/rare_event_pixels.p
-ng>]
+l.128 
+       <../img/rare_event_pixels.png>]
 <../img/multiple_samples.png, id=95, 867.24pt x 578.16pt>
 File: ../img/multiple_samples.png Graphic file (type png)
 <use ../img/multiple_samples.png>
-Package pdftex.def Info: ../img/multiple_samples.png  used on input line 119.
+Package pdftex.def Info: ../img/multiple_samples.png  used on input line 134.
 (pdftex.def)             Requested size: 443.57848pt x 295.72224pt.
 
-Overfull \hbox (22.73392pt too wide) in paragraph at lines 124--124
+Overfull \hbox (22.73392pt too wide) in paragraph at lines 139--139
 []\OT1/cmr/bx/n/12 First At-tempt: GKS Es-ti-ma-tion of Above-Threshold And Bel
 ow-Threshold
  []
@@ -459,66 +470,66 @@ ow-Threshold
 <../img/moving_storm.png, id=101, 650.43pt x 184.2885pt>
 File: ../img/moving_storm.png Graphic file (type png)
 <use ../img/moving_storm.png>
-Package pdftex.def Info: ../img/moving_storm.png  used on input line 145.
+Package pdftex.def Info: ../img/moving_storm.png  used on input line 160.
 (pdftex.def)             Requested size: 443.57848pt x 125.68288pt.
 Package hyperref Info: bookmark level for unknown algorithm defaults to 0 on in
-put line 153.
+put line 168.
 [3
 pdfTeX warning (ext4): destination with the same identifier (name{figure.2}) ha
 s been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.183 
+l.198 
        <../img/gks_bias_variance.png>] [4
 pdfTeX warning (ext4): destination with the same identifier (name{figure.3}) ha
 s been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.183 
+l.198 
       
 pdfTeX warning (ext4): destination with the same identifier (name{figure.4}) ha
 s been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.183 
+l.198 
        <../img/multiple_samples.png> <../img/moving_storm.png>]
 <../img/mixed_kernel.png, id=127, 1084.05pt x 361.35pt>
 File: ../img/mixed_kernel.png Graphic file (type png)
 <use ../img/mixed_kernel.png>
-Package pdftex.def Info: ../img/mixed_kernel.png  used on input line 205.
+Package pdftex.def Info: ../img/mixed_kernel.png  used on input line 220.
 (pdftex.def)             Requested size: 443.57848pt x 147.85672pt.
  [5]
 <../evaluate/bias_variance_grid_v1.png, id=154, 578.16pt x 578.16pt>
 File: ../evaluate/bias_variance_grid_v1.png Graphic file (type png)
 <use ../evaluate/bias_variance_grid_v1.png>
 Package pdftex.def Info: ../evaluate/bias_variance_grid_v1.png  used on input l
-ine 246.
+ine 261.
 (pdftex.def)             Requested size: 443.57848pt x 443.57896pt.
  [6
 pdfTeX warning (ext4): destination with the same identifier (name{figure.5}) ha
 s been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.253 
+l.268 
        <../img/mixed_kernel.png>] [7
 pdfTeX warning (ext4): destination with the same identifier (name{figure.6}) ha
 s been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.253 
+l.268 
        <../evaluate/bias_variance_grid_v1.png>]
 <../evaluate/bias_variance_grid_v2.png, id=175, 578.16pt x 578.16pt>
 File: ../evaluate/bias_variance_grid_v2.png Graphic file (type png)
 <use ../evaluate/bias_variance_grid_v2.png>
 Package pdftex.def Info: ../evaluate/bias_variance_grid_v2.png  used on input l
-ine 256.
+ine 271.
 (pdftex.def)             Requested size: 443.57848pt x 443.57896pt.
  [8] [9
 pdfTeX warning (ext4): destination with the same identifier (name{figure.7}) ha
 s been already used, duplicate ignored
 <argument> ...shipout:D \box_use:N \l_shipout_box 
                                                   \__shipout_drop_firstpage_...
-l.292 \end{document}
+l.307 \end{document}
                      <../evaluate/bias_variance_grid_v2.png>] (./petra.aux)
 
 LaTeX Warning: There were multiply-defined labels.
@@ -527,13 +538,13 @@ Package rerunfilecheck Info: File `petra.out' has not changed.
 (rerunfilecheck)             Checksum: FEE9FACAB5E079B94F16F83FC913AB5F;2067.
  ) 
 Here is how much of TeX's memory you used:
- 10458 strings out of 477950
- 161974 string characters out of 5838505
+ 10856 strings out of 477950
+ 166382 string characters out of 5838505
  1868388 words of memory out of 6000000
- 30451 multiletter control sequences out of 15000+600000
+ 30847 multiletter control sequences out of 15000+600000
  521103 words of font info for 66 fonts, out of 8000000 for 9000
  34 hyphenation exceptions out of 8191
- 75i,11n,76p,1178b,461s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 75i,11n,76p,1182b,461s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></us
 r/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx12.pfb></usr/shar
 e/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx9.pfb></usr/share/texli
@@ -552,7 +563,7 @@ mf-dist/fonts/type1/public/amsfonts/cm/cmsy5.pfb></usr/share/texlive/texmf-dist
 /fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/share/texlive/texmf-dist/fonts/
 type1/public/amsfonts/cm/cmti10.pfb></usr/share/texlive/texmf-dist/fonts/type1/
 public/amsfonts/symbols/msbm10.pfb>
-Output written on petra.pdf (9 pages, 5040748 bytes).
+Output written on petra.pdf (9 pages, 5042942 bytes).
 PDF statistics:
  291 PDF objects out of 1000 (max. 8388607)
  225 compressed objects within 3 object streams

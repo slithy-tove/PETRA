@@ -10,9 +10,9 @@ WORKSPACE = Path(__file__).resolve().parent.parent
 if __package__ in (None, ""):
     sys.path.insert(0, str(WORKSPACE))
 
+from data import load_data
 from src.estimate import GKSEstimator
 
-DATA_PATH = WORKSPACE / "data" / "data.npz"
 TIMEPOINT = "2021-07-23T12:00:00Z"
 
 # Fixed parameters for this static plot
@@ -23,7 +23,7 @@ OUTPUT_FIG = Path(__file__).with_name("gks_bias_variance.png")
 BANDWIDTHS = [1, 2, 5, 10]
 
 
-def load_data() -> tuple[np.ndarray, np.ndarray]:
+def load_plot_data() -> tuple[np.ndarray, np.ndarray]:
     """Load the sample and regression‑mean arrays for the selected channel.
 
     Returns
@@ -33,7 +33,7 @@ def load_data() -> tuple[np.ndarray, np.ndarray]:
     reg_mean : np.ndarray
         Shape ``(w, h)`` – the regression mean (unused here but kept for parity).
     """
-    with np.load(DATA_PATH, allow_pickle=False) as data:
+    with load_data() as data:
         time_idx = data["timepoints"].tolist().index(TIMEPOINT)
         samples = np.ascontiguousarray(
             data["diff_samples"][time_idx]
@@ -45,7 +45,7 @@ def load_data() -> tuple[np.ndarray, np.ndarray]:
 
 
 def main() -> None:
-    samples, reg_mean = load_data()
+    samples, reg_mean = load_plot_data()
 
     # load GKSEstimator which treats all pixels as REPs
     estimator = GKSEstimator(

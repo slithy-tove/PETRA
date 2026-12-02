@@ -11,7 +11,8 @@ WORKSPACE = Path(__file__).resolve().parent.parent
 if __package__ in (None, ""):
     sys.path.insert(0, str(WORKSPACE))
 
-DATA_PATH = WORKSPACE / "data" / "data.npz"
+from data import load_data
+
 TIMEPOINT = "2021-07-23T12:00:00Z"
 
 # Fixed parameters for this static plot
@@ -25,7 +26,7 @@ ZOOM_ROWS = slice(420, 440)
 ZOOM_COLS = slice(160, 180)
 
 
-def load_data() -> tuple[np.ndarray, np.ndarray]:
+def load_plot_data() -> tuple[np.ndarray, np.ndarray]:
     """Load the sample and regression‑mean arrays for the selected channel.
 
     Returns
@@ -35,7 +36,7 @@ def load_data() -> tuple[np.ndarray, np.ndarray]:
     reg_mean : np.ndarray
         Shape ``(w, h)`` – the regression mean (unused here but kept for parity).
     """
-    with np.load(DATA_PATH, allow_pickle=False) as data:
+    with load_data() as data:
         time_idx = data["timepoints"].tolist().index(TIMEPOINT)
         samples = np.ascontiguousarray(
             data["diff_samples"][time_idx]
@@ -48,7 +49,7 @@ def load_data() -> tuple[np.ndarray, np.ndarray]:
 
 def main() -> None:
     """Plot the active proportion and mu_plus fields with a shared zoom."""
-    samples, _ = load_data()
+    samples, _ = load_plot_data()
 
     threshold_mask = samples > THRESHOLD
     active_prop = np.mean(threshold_mask, axis=0)

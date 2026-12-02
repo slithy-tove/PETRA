@@ -11,7 +11,8 @@ WORKSPACE = Path(__file__).resolve().parent.parent
 if __package__ in (None, ""):
     sys.path.insert(0, str(WORKSPACE))
 
-DATA_PATH = WORKSPACE / "data" / "data.npz"
+from data import load_data
+
 TIMEPOINT = "2021-07-23T12:00:00Z"
 
 # Fixed parameters for this static plot
@@ -27,7 +28,7 @@ BOX_V_START = 290  # top row index
 BOX_V_END = 380    # bottom row index (exclusive)
 
 
-def load_data() -> tuple[np.ndarray, np.ndarray]:
+def load_plot_data() -> tuple[np.ndarray, np.ndarray]:
     """Load the sample and regression‑mean arrays for the selected channel.
 
     Returns
@@ -37,7 +38,7 @@ def load_data() -> tuple[np.ndarray, np.ndarray]:
     reg_mean : np.ndarray
         Shape ``(w, h)`` – the regression mean (unused here but kept for parity).
     """
-    with np.load(DATA_PATH, allow_pickle=False) as data:
+    with load_data() as data:
         time_idx = data["timepoints"].tolist().index(TIMEPOINT)
         samples = np.ascontiguousarray(
             data["diff_samples"][time_idx]
@@ -56,7 +57,7 @@ def main() -> None:
     and ``MAX_PROB`` for a fixed ``THRESHOLD``.  The figure is saved to
     ``OUTPUT_FIG``.
     """
-    samples, reg_mean = load_data()
+    samples, reg_mean = load_plot_data()
 
     # randomly choose three different indices from range(0, samples.shape[0])
     idxs = np.random.choice(samples.shape[0], size=3, replace=False)
