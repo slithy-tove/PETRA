@@ -1,5 +1,5 @@
 <div style="background-color:#f0f0f0; padding:10px; border-radius:5px;">
-<small><strong>AI Use Statement:</strong> Generative AI was used for setting up a data pipeline, benchmarking algorithms, editing code files, and generating Fig. 4. It was <strong>not</strong> used for project conception and decisionmaking, mathematical calculations, or writing this report.</small>
+<small><strong>AI Use Statement:</strong> Generative AI was used for setting up a data pipeline, benchmarking algorithms, editing code files, and generating Fig. 4. It was <strong>not</strong> used for project conception and decisionmaking, mathematical calculations, or writing the report.</small>
 </div>
 
 # PETRA: Sample-Efficient Postprocessing for CorrDiff
