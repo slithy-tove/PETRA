@@ -8,7 +8,7 @@
 \usepackage{algorithm}
 \usepackage{algorithmic}
 
-\title{Attempting to Improve Sample Efficiency For Rare-Event Probability Estimation With CorrDiff}
+\title{PETRA: A New Postprocessing Step for Sample-Efficient Rare Event Probability Estimation with CorrDiff}
 \author{Elias Leventhal\\[10pt]
 Yale University}
 \date{\today}
@@ -52,14 +52,14 @@ Yale University}
 {\setlength{\tabcolsep}{0pt}\maketitle}
 
 \begin{abstract}
-TODO
+NVIDIA's CorrDiff model could provide local weather forecasts at fine spatial resolution to users around the world, but estimating the probability of rare weather events currently requires many samples and substantial computational expense. This work introduces Post-inference Efficient Threshold Ratio Estimation (PETRA), a novel postprocessing method built on top of CorrDiff for estimating tail probabilities for the distribution of radar reflectivity. Two versions of the PETRA algorithm were developed over the course of the project. The first implementation ("PETRAv1"), which calculates the probability of exceeding a given threshold based on smoothed above-threshold and below-threshold local means, performed worse than a Gaussian Kernel Smoothing (GKS) benchmark. The second implementation ("PETRAv2"), which uses the regression mean from CorrDiff in an asymmetric kernel which matches the local geometry of a storm, performed substantially better than GKS. These results indicate that CorrDiff can be used to estimate the probability of rare weather events with greater sample efficiency than naive Monte Carlo estimation would suggest.
 \end{abstract}
 
 \section{Introduction}
 
 NVIDIA's CorrDiff model allows for low-resolution global weather forecasts to be accurately downscaled to an ensemble of plausible high-resolution forecasts in specific areas of the world~\cite{corrdiff_og}. One of the most exciting features of CorrDiff is its capacity to simulate \textit{uncertainty} in weather prediction; the probability of rare weather events can be estimated with Monte Carlo sampling on repeated samples from CorrDiff's generative distribution. However, owing to the substantial size of the CorrDiff model, performing this kind of iterated inference could be expensive at large scales.
 
-The goal of my project was to improve the sample efficiency of CorrDiff for estimating the probability of rare events. I wanted to take advantage of the fact that CorrDiff natively exposes the ground-truth regression mean of each pixel, information which is ignored by an out-of-the-box Monte Carlo method. Ultimately, my hope was to make the local-forecasting capability of CorrDiff more accessible to a wide range of downstream users.
+The goal of my project was to improve the sample efficiency of CorrDiff for estimating the probability of rare events. I wanted to take advantage of the fact that CorrDiff natively exposes the ground-truth regression mean of each pixel, information which is ignored by generic Monte Carlo estimation. Ultimately, my hope was to make the local-forecasting capability of CorrDiff more accessible to a wide range of downstream users.
 
 \section{Problem Setup}
 To limit the scope of my project, I only considered one kind of rare event: the probability that maximum radar reflectivity (MRR) at a given pixel will exceed some prespecified threshold. Since MRR correlates strongly with the probability of precipitation~\cite{radar}, this could be used to estimate the probability that rain will reach a certain region of Taiwan during a storm event.
@@ -261,19 +261,9 @@ In constrast, the PETRAv2 exhibits a substantially better bias-variance tradeoff
 \section{Conclusion}
 The success of PETRAv2 validates the central hypothesis of my project: that taking advantage of the regression-mean information provided by CorrDiff can be used to substantially improve the sample efficiency of rare event probability estimation. The asymmetric kernel described in Eqns. \ref{eqn:15} and \ref{eqn:16} is able to wrap around atmospheric features following the level sets of the regression mean, thus learning the local non-Euclidean geometry of a given atmospheric state. This allows PETRAv2 to use substantially higher bandwidths without incurring too much additional bias, thereby reducing the variance of the threshold ratio estimate.
 
-On the other hand, the failure of PETRAv1 highlights the potential pitfalls of relying on the regression mean for threshold ratio estimation. Despite the theoretical promise of Eqn. \ref{eqn:8}, this estimator proved to be noisier than the vanilla GKS estimate due to amplification of noise in the below-threshold means $m_{i}^{(-)}$.
+On the other hand, the failure of PETRAv1 highlights the potential pitfalls of relying on the regression mean for threshold ratio estimation. Despite the theoretical promise of Eqn. \ref{eqn:8}, this estimator proved to be noisier than the vanilla GKS estimate due to amplification of noise in the below-threshold means $m_{i}^{(-)}$. This suggests the importance of analyzing how sample noise will propagate in any estimator based on the regression mean.
 
-\subsection{Failure of First PETRA Algorithm}
-The failure of the first attempt at the PETRA algorithm suggests that the probability estimator in Eqn. \ref{eqn:8} is inherently unstable. When $r_{i}$ is a small positive number (as it is for Rare Event Pixels), small fluctuations in $\mu_{i}^{(-)}$ or $\mu_{i}^{(+)}$ can be larger in amplitude than the desired signal $\mu_{i}$. In particular, experimental results suggest that variability in $\mu_{i}^{(-)}$ is the primary culprit; Fig. \ref{fig:7} shows that $\mu_{i}^{(-)}$ can be substantially more spatially variable than $r_{i}$ for real-world data. 
-
-\begin{figure}[tbp]
-  \centering
-  \includegraphics[width=\linewidth]{../img/smooth_mu_full.png}
-  \caption{Comparing Smoothness of Threshold Ratio to That of $\mu_{i}^{(+)}$ and $\mu_{i}^{(-)}$. Although $\mu_{i}^{(+)}$ seems to exhibit less local variability than the threshold ratio, this shows that sampling noise in $\mu_{i}^{(-)}$ can easily outweigh noise in the Monte Carlo probability estimate for $r_{i}$.}
-  \label{fig:7}
-\end{figure}
-
-Indeed, PETRA predicted a \textit{negative} threshold probability for many pixels, owing to instances in which $\mu_{i}^{(-)}$ happened to be less than $\mu_{i}$. While such predictions could be clipped to zero without issue, this reflects the presence of strong underlying variance in the $\mu_{i}^{(-)}$ values which make the estimator in Eqn. \ref{eqn:8} unstable.
+Despite these promising initial results, the potential capabilities of PETRA remain underexplored. For one, a larger hyperparameter sweep which independently tunes the spatial and regression-mean bandwidth (rather than the rough equal-magnitude heuristic used in Eqn. \ref{eqn:18}) could improve prediction performance. Given more time, I would also like to explore whether there are more sophisticated ways to combine spatial distance and regression-mean distance into a single kernel. For instance, could the mixed kernel be expressed as the maximum likelihood estimate of some Bayesian posterior distribution, by carefully designing a prior on the distribution from which CorrDiff samples are drawn? Or as the minimum of some kind of loss function which enforced smoothness of probability distributions in pixel space? By shifting from the product kernel in Eqn. \ref{eqn:15} to a more principled approach like one of these, PETRA could potentially deliver substantial reductions in the computational expense of rare event probability estimation with CorrDiff.
 
 \begin{thebibliography}{9}
 
