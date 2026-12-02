@@ -67,7 +67,7 @@ Yale University}
 NVIDIA's CorrDiff model could provide local weather forecasts at fine spatial resolution to users around the world, but estimating the probability of rare weather events currently requires many samples and substantial computational expense. This work introduces Post-inference Efficient Threshold Ratio Estimation (PETRA), a novel postprocessing method built on top of CorrDiff for estimating tail probabilities for the distribution of radar reflectivity. Two versions of the PETRA algorithm were developed over the course of the project. The first implementation (``PETRAv1''), which calculates the probability of exceeding a given threshold based on smoothed above-threshold and below-threshold local means, performed worse than a Gaussian Kernel Smoothing (GKS) benchmark. The second implementation (``PETRAv2''), which uses the regression mean from CorrDiff in an asymmetric kernel which matches the local geometry of a storm, performed substantially better than GKS. These results indicate that CorrDiff can be used to estimate the probability of rare weather events with greater sample efficiency than naive Monte Carlo estimation would suggest.
 \end{abstract}
 \begin{center}
-\colorbox{gray!20}{\parbox{0.9\linewidth}{\small\textbf{AI Use Statement: }Generative AI was used for setting up a data pipeline, benchmarking algorithms, and editing code files. It was \textbf{not} used for project conception and decisionmaking, mathematical calculations, or writing this report.}}
+\colorbox{gray!20}{\parbox{0.9\linewidth}{\small\textbf{AI Use Statement: }Generative AI was used for setting up a data pipeline, benchmarking algorithms, editing code files, and generating Fig. \ref{fig:4}. It was \textbf{not} used for project conception and decisionmaking, mathematical calculations, or writing this report.}}
 \end{center}
 
 \section{Introduction}
@@ -86,7 +86,7 @@ r_{i} \equiv \Pr_{x_{i} \sim \rho_{i}}(x_{i} \ge T).
 \end{equation}
 I focused my investigation on pixels $i$ for which $0.01 \le r_{i} \le 0.05$, which I refer to as ``Rare Event Pixels'' (REPs). These correspond to regions of Taiwan which \textit{may} be reached by a given storm, but likely will not be. Such pixels pose a unique challenge for the empirical estimation of $r_{i}$, due to the high variance of Monte Carlo estimators for rare events~\cite{rare_events}.
 
-Intuitively, REPs tend to occur just outside of the margins of storms. A visualization of the REPs measured during a typhoon event (colored by the probability of threshold exceedance) is given in Fig. \ref{fig:1}.
+Intuitively, REPs tend to occur just outside of the margins of storms. A visualization of the REPs measured during a typhoon event (colored by the threshold ratio) is given in Fig. \ref{fig:1}.
 
 \begin{figure}[tbp]
   \centering
@@ -112,9 +112,9 @@ where $\alpha_{ij}$ is an isometric Gaussian kernel:
 \label{eqn:4}
 \end{equation}
 
-Increasing the bandwidth $\sigma$ of the Gaussian kernel decreases variance (since more pixel-level observations are used to estimate each $\hat{r}_{i}$ at the cost of introducing bias (since pixels at some distance from the target pixel are being used to estimate its threshold exceedance probability).
+Increasing the bandwidth $\sigma$ of the Gaussian kernel decreases variance (since more pixel-level observations are used to estimate each $\hat{r}_{i}$) at the cost of introducing bias (since pixels at some distance from the target pixel are being used to estimate its threshold ratio).
 
-Figure \ref{fig:2} shows the empirical threshold exceedance probabilities calculated with GKS for an example timepoint, at various bandwidths, showing this bias-variance tradeoff in action.
+Figure \ref{fig:2} shows the empirical threshold ratios calculated with GKS for an example timepoint at various bandwidths, showing this bias-variance tradeoff in action.
 
 \begin{figure}[tbp]
   \centering
@@ -153,7 +153,7 @@ r_{i} = \frac{\mu_{i} - \mu_{i}^{(-)}}{\mu_{i}^{(+)} - \mu_{i}^{(-)}}.
 \label{eqn:8}
 \end{equation}
 
-Equation \ref{eqn:8} contains one variable which is provided by the regression portion of CorrDiff ($\mu_{i}$) and two which can be estimated via GKS ($\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$). This creates the same tradeoff discussed in Sec. \ref{sec:benchmark}; using a larger bandwidth for the GKS kernel will reduce the variance in the estimates of $\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$ at the cost of introducing variance. However, inspired by the observations from Sec. \ref{sec:motivation}, my hope was that $\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$ would be more spatially smooth than $r_{i}$. After all, if a storm migrates through a region of space, then all of the pixels in its migration path will have an akove-threshold mean $\mu_{i}^{(+)}$ which is close to the above-threshold mean of the storm (since a pixel will only be above the threshold when the storm is overhead).
+Equation \ref{eqn:8} contains one variable which is provided by the regression portion of CorrDiff ($\mu_{i}$) and two which can be estimated via GKS ($\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$). This creates the same tradeoff discussed in Sec. \ref{sec:benchmark}; using a larger bandwidth for the GKS kernel will reduce the variance in the estimates of $\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$ at the cost of introducing variance. However, inspired by the observations from Sec. \ref{sec:motivation}, my hope was that $\mu_{i}^{(-)}$ and $\mu_{i}^{(+)}$ would be more spatially smooth than $r_{i}$. After all, if a storm migrates through a region of space, then all of the pixels in its migration path will have an above-threshold mean $\mu_{i}^{(+)}$ which is close to the above-threshold mean of the storm (since a pixel will only be above the threshold when the storm is overhead). This idea is further illustrated in Fig. \ref{fig:4}.
 
 \begin{figure}[tbp]
   \centering
@@ -213,7 +213,7 @@ where $\sigma_{x}$ and $\sigma_{\mu}$ are now independent ``spatial bandwidth'' 
 \label{eqn:18}
 \end{equation}
 
-Visually, the use of regression mean as a kind of modified ``spatial coordinate'' can be seen to distort the Gaussian kernel so that it extends further along level sets of the regression mean, and is squashed perpendicular to them. This allows the kernel to take on the nonlinear geometry of the storm, rather than being constrained by the linear geometry of a Gaussian kernel. This is visualized in Fig. \ref{fig:8}.
+Intuitively, Eqn. \ref{eqn:15} stretches out the Gaussian kernel along the level sets of the regression mean, and compresses it perpendicular to these level sets. This allows the kernel to take on the nonlinear geometry of the storm, rather than being constrained by the linear geometry of a Gaussian kernel. This is visualized in Fig. \ref{fig:8}.
 
 \begin{figure}[tbp]
   \centering
@@ -251,16 +251,25 @@ s_{i} = \frac{|\{k \in [N] : x_{ki} \ge T\}|}{N}.
 
 \section{Results}
 \subsection{Experiment Details}
-Both variants of PETRA were benchmarked against a dataset of 1000 samples of the CorrDiff algorithm from each of five timepoints. The timepoints were all chosen from within typhoons In-fa and Chanthu, in order to focus analysis on the kinds of extreme weather events where threshold ratio estimation is most likely to have real-world applications. From within the 1000 samples for each timepoint, subsamples of various sizes (1, 2, 5, and 20) were randomly selected with replacement, and all three algorithms (GKS, PETRAv1, and PETRAv2) were used to estimate the threshold ratio of each pixel. The algorithms were assessed on their bias (average squared distance between the mean threshold ratio estimate over all subsamples and the mean threshold ratio from the full 1000-element sample), and their variance (variance of threshold ratio estimate between subsamples), which obey an inverse relationship as we sweep bandwidth.
+Both variants of PETRA were benchmarked against a dataset of 1000 samples of the CorrDiff algorithm from each of five timepoints. The timepoints were all chosen from within typhoons In-fa and Chanthu, in order to focus analysis on the kinds of extreme weather events where threshold ratio estimation is most likely to have real-world applications. From within the 1000 samples for each timepoint, subsamples of various sizes (1, 2, 5, and 20) were randomly selected with replacement, and all three algorithms (GKS, PETRAv1, and PETRAv2) were used to estimate the threshold ratio of each pixel. The algorithms were assessed on their bias (average squared distance between the mean threshold ratio estimate over all subsamples and the mean threshold ratio from the full 1000-element sample), and their variance (variance of threshold ratio estimate between subsamples).
 
 \subsection{Benchmarking PETRAv1}
-The bias-variance tradeoff for a sweep of different bandwidth values for both GKS and PETRAv1 is reported in Fig. \ref{fig:6}. PETRAv1 consistently performed worse than the GKS algorithm, exhibiting both higher bias and higher variance for every combination of bandwidth and sample size. The bias-variance curves for the two algorithms are roughly parallel, indicating that PETRAv1 performs worse by approximately a constant factor than GKS for every hyperparameter combination.
+The bias-variance tradeoff across a sweep of different bandwidth values for both GKS and PETRAv1 is reported in Fig. \ref{fig:6}. PETRAv1 consistently performed worse than the GKS algorithm, exhibiting both higher bias and higher variance for every combination of bandwidth and sample size. The bias-variance curves for the two algorithms are roughly parallel, indicating that PETRAv1 performs worse by approximately a constant factor than GKS for every hyperparameter combination.
 
 \begin{figure}[tbp]
   \centering
   \includegraphics[width=\linewidth]{../evaluate/bias_variance_grid_v1.png}
   \caption{Bias-Variance Tradeoff in GKS and PETRAv1 By Sweeping Over Bandwidth. PETRA exhibits both substantially higher bias and variance throughout the hyperparameter range.}
   \label{fig:6}
+\end{figure}
+
+Figure \ref{fig:10} provides some insight into this failure. As expected, $\mu_{i}^{(+)}$ is fairly smooth in local neighborhoods, but $\mu_{i}^{(-)}$ carries substantially higher variability than the threshold ratio $r_{i}$. It appears that when $r_{i}$ is small, Eqn. \ref{eqn:8} allows the noise from $\mu_{i}^{(-)}$ to drown out its signal.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{../img/smooth_mu_full.png}
+  \caption{Spatial Variability in $\mu_{i}^{(-)}$. As predicted, $\mu_{i}^{(+)}$ is relatively smooth in the path of a storm feature, but $\mu_{i}^{(-)}$ exhibits substantially more variance, potentially contributing to the failure of PETRAv1.}
+  \label{fig:10}
 \end{figure}
 
 \subsection{Benchmarking PETRAv2}
@@ -278,7 +287,7 @@ The success of PETRAv2 validates the central hypothesis of my project: that taki
 
 On the other hand, the failure of PETRAv1 highlights the potential pitfalls of relying on the regression mean for threshold ratio estimation. Despite the theoretical promise of Eqn. \ref{eqn:8}, this estimator proved to be noisier than the vanilla GKS estimate due to amplification of noise in the below-threshold means $m_{i}^{(-)}$. This suggests the importance of analyzing how sample noise will propagate in any estimator based on the regression mean.
 
-Despite these promising initial results, the potential capabilities of PETRA remain ununderstood. For one, a larger hyperparameter sweep which independently tunes the spatial and regression-mean bandwidth (rather than the rough equal-magnitude heuristic used in Eqn. \ref{eqn:18}) could improve prediction performance. Given more time, I would also like to explore whether there are more sophisticated ways to combine spatial distance and regression-mean distance into a single kernel. For instance, could the mixed kernel be expressed as the maximum likelihood estimate of some Bayesian posterior distribution, by carefully designing a prior on the distribution from which CorrDiff samples are drawn? Or as the minimum of some kind of loss function which enforced smoothness of probability distributions in pixel space? By shifting from the product kernel in Eqn. \ref{eqn:15} to a more principled approach like one of these, PETRA could potentially deliver substantial reductions in the computational expense of rare event probability estimation with CorrDiff.
+Despite these promising initial results, the potential capabilities of PETRA remain underexplored. For one, a larger hyperparameter sweep which independently tunes the spatial and regression-mean bandwidth (rather than the rough equal-magnitude heuristic used in Eqn. \ref{eqn:18}) could improve prediction performance. Given more time, I would also like to explore whether there are more sophisticated ways to combine spatial distance and regression-mean distance into a single kernel. For instance, could the mixed kernel be expressed as the maximum likelihood estimate of some Bayesian posterior distribution, by carefully designing a prior on the distribution from which CorrDiff samples are drawn? Or as the minimum of some kind of loss function which enforced smoothness of probability distributions in pixel space? By shifting from the product kernel in Eqn. \ref{eqn:15} to a more principled approach like one of these, PETRA could potentially deliver substantial reductions in the computational expense of rare event probability estimation with CorrDiff.
 
 \begin{thebibliography}{9}
 
